@@ -1,42 +1,199 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
-  <title>Quiet moves</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chess Zen</title>
   <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css" integrity="sha384-q94+BZtLrkL1/ohfjR8c6L+A6qzNH9R2hBLwyoAfu3i/WCvQjzL2RQJ3uNHDISdU" crossorigin="anonymous">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Gilda+Display&display=swap" rel="stylesheet">
   <style>
-    .gilda-display-regular {
-      font-family: "Gilda Display", serif;
+    :root {
+      --paper: #f0e5ce;
+      --ink: #4a3927;
+      --board-border: #675641;
+      --square-light: #f0dcbc;
+      --square-dark: #b38866;
+      --button: #5e5140;
+      --button-ink: #f3e9d2;
+      --board-size: min(71.4vw, 525px, max(47.25vh, 252px));
+      --frame: min(2.3vw, 14px);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 16px clamp(80px, 13.55vh, 150px);
+      color: var(--ink);
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(120% 100% at 50% 38%, rgba(255, 250, 235, 0.14) 0%, rgba(255, 250, 235, 0) 62%),
+        radial-gradient(135% 115% at 50% 50%, rgba(116, 88, 53, 0) 52%, rgba(116, 88, 53, 0.10) 100%),
+        linear-gradient(180deg, #f1e7d1 0%, #eee1c5 100%);
+      font-family: "Gilda Display", "Times New Roman", serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Fine paper grain over the entire scene. */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0.52;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.20'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: min(92vw, 620px);
+    }
+
+    .title {
+      margin: 0;
       font-weight: 400;
-      font-style: normal;
+      font-size: clamp(2.3rem, 7.6vw, 3.2rem);
+      line-height: 1.05;
+      letter-spacing: 0.015em;
+      text-align: center;
+      color: #463522;
     }
-    .flex-item {
-      min-height: 1em;
+
+    .status {
+      margin: 20px 0 24px;
+      min-height: 1.5em;
+      font-size: clamp(1rem, 3.15vw, 1.3rem);
+      line-height: 1.4;
+      text-align: center;
+      color: #574432;
+      visibility: hidden;
     }
-    .main-flex {
-      touch-action:none;
+
+    .status p { margin: 0; }
+
+    .board-frame {
+      position: relative;
+      padding: var(--frame);
+      background: var(--board-border);
+      border-radius: 3px;
+      box-shadow:
+        0 2px 0 rgba(255, 249, 235, 0.24) inset,
+        0 24px 36px -22px rgba(72, 49, 27, 0.7);
+      line-height: 0;
+    }
+
+    #myBoard {
+      width: var(--board-size);
+      line-height: 0;
       display: flex;
       justify-content: center;
-      align-items: center;
-      flex-direction: column;
-      gap: 10px;
     }
-    .highlight {
-      box-shadow: inset 0 0 3px 3px rgb(0, 68, 255);
+
+    /* chessboard.js base styles, restyled to the paper palette */
+    #myBoard .board-b72b1 {
+      border: 0;
+      box-shadow: none;
     }
-    </style>
+
+    #myBoard .white-1e1d7 {
+      background-color: var(--square-light) !important;
+    }
+
+    #myBoard .black-3c85d {
+      background-color: var(--square-dark) !important;
+    }
+
+    #myBoard .square-55d63 { position: relative; }
+
+    #myBoard .square-55d63.highlight {
+      box-shadow: inset 0 0 0 0.32em rgba(84, 63, 43, 0.55);
+    }
+
+    #myBoard img {
+      filter: drop-shadow(0.13em 0.17em 0.10em rgba(65, 43, 21, 0.4));
+    }
+
+    /* chessboard.js animates moves with a temporary image attached to <body>.
+       Keep it above the page (the grain overlay stays above everything). */
+    body > img.piece-417db {
+      z-index: 5;
+      filter: drop-shadow(0.13em 0.17em 0.10em rgba(65, 43, 21, 0.4));
+    }
+
+    .actions {
+      margin-top: clamp(88px, 16.2vw, 108px);
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .button {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: clamp(1rem, 3vw, 1.2rem);
+      line-height: 1;
+      color: var(--button-ink);
+      background: var(--button);
+      border-radius: 999px;
+      padding: 1.05em 1.8em;
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.10) inset,
+        0 10px 18px -12px rgba(55, 38, 20, 0.85);
+      transition: background-color 160ms ease, transform 160ms ease;
+    }
+
+    .button:hover { background: #6c5c48; }
+    .button:active { transform: translateY(1px); }
+    .button:focus-visible {
+      outline: 2px solid #a98b62;
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 420px) {
+      body { padding-top: 32px; }
+      .status { margin: 16px 0 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .button { transition: none; }
+    }
+  </style>
 </head>
 <body>
 
-<div id="main" class="main-flex">
-  <div id="textBox" class="gilda-display-regular" style="font-size:4rem;">Chess Zen</div>
-  <div id="solutionText" class="gilda-display-regular" style="font-size:1.5rem; visibility: hidden;"><p>Not quite the right move, try again.</p></div>
-  <div id="myBoard" style="width:700px;"></div>
-</div>
+<main class="page">
+  <h1 id="textBox" class="title">Chess Zen</h1>
+
+  <div id="solutionText" class="status" role="status" aria-live="polite">
+    <p>Good! Keep going!</p>
+  </div>
+
+  <div class="board-frame">
+    <div id="myBoard"></div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="button" id="newPuzzle">New Puzzle</button>
+  </div>
+</main>
 
 <script src="https://code.jquery.com/jquery-3.5.1.min.js"
         integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2"
@@ -46,104 +203,125 @@
         crossorigin="anonymous"></script>
 
 <script type="module">
-      import init, { Puzzle } from './chess_riddler_rs.js';
+  import init, { Puzzle } from './chess_riddler_rs.js';
 
-      let puzzle;
-      let board;
-      let solved = false;
-      let next_move;
-      let last_clicked_piece = null;
-      let last_clicked_square = null;
-      let last_clicked_square_div = null;
+  let puzzle;
+  let board;
+  let solved = false;
+  let last_clicked_piece = null;
+  let last_clicked_square = null;
+  let last_clicked_square_div = null;
 
-      function isOwnPiece(piece) {
-          var currentSide = puzzle.current_side();
-          return piece && ((currentSide === 'white' && piece.search(/^w/) >= 0) ||
-                  (currentSide === 'black' && piece.search(/^b/) >= 0));
+  function isOwnPiece(piece) {
+    const currentSide = puzzle.current_side();
+    return piece && ((currentSide === 'white' && piece.search(/^w/) >= 0) ||
+            (currentSide === 'black' && piece.search(/^b/) >= 0));
+  }
+
+  function showStatus(html) {
+    const solutionItem = document.getElementById("solutionText");
+    solutionItem.innerHTML = "<p>" + html + "</p>";
+    solutionItem.style.visibility = "visible";
+  }
+
+  function onSquareClicked(piece, square) {
+    if (solved === true) {
+      return;
+    }
+    if (last_clicked_piece && !isOwnPiece(piece)) {
+      last_clicked_square_div.classList.remove("highlight");
+      const next_move = puzzle.attempt_uci_move(last_clicked_square + square);
+      if (next_move) {
+        if (next_move == "Solved") {
+          board.move(last_clicked_square + "-" + square);
+          showStatus("You solved the puzzle, that was it!");
+          solved = true;
+        } else if (next_move != "Illegal") {
+          board.move(last_clicked_square + "-" + square);
+          setTimeout(() => {
+            board.position(next_move);
+          }, 250);
+          showStatus("Good! Keep going!");
+        }
+      } else {
+        showStatus("Not quite the best move. Try again.");
       }
-
-      function onSquareClicked (piece, square) {
-        if (solved === true) {
-          return;
-        }
-        if (last_clicked_piece && !isOwnPiece(piece)) {
-          last_clicked_square_div.classList.remove("highlight");
-          const next_move = puzzle.attempt_uci_move(last_clicked_square + square);
-          if (next_move) {
-            if (next_move == "Solved") {
-              board.move(last_clicked_square + "-" + square);
-              var solutionItem = document.getElementById("solutionText");
-              solutionItem.innerHTML =  "<p>You solved the puzzle, that was it!</p>";
-              solutionItem.style.visibility = "visible";
-              solved = true;
-            } else if (next_move != "Illegal") {
-              board.move(last_clicked_square + "-" + square);
-              setTimeout(() => {
-                board.position(next_move);
-              }, 250);
-              var solutionItem = document.getElementById("solutionText");
-              solutionItem.innerHTML =  "<p>Good! Keep going!</p>";
-              solutionItem.style.visibility = "visible";
-            }
-          } else {
-              var solutionItem = document.getElementById("solutionText");
-              solutionItem.innerHTML = "<p>Not quite the best move. Try again.</p>";
-              solutionItem.style.visibility = "visible";
-          }
-          last_clicked_square = null;
-          last_clicked_piece = null;
-          last_clicked_square_div = null;
-        }
-        else if (piece) {
-          if (last_clicked_square_div) {
-            last_clicked_square_div.classList.remove("highlight");
-          }
-          last_clicked_piece = piece;
-          last_clicked_square = square;
-          last_clicked_square_div = document.querySelector(`div[data-square="${square}"]`);
-          last_clicked_square_div.classList.add('highlight');
-        }
+      last_clicked_square = null;
+      last_clicked_piece = null;
+      last_clicked_square_div = null;
+    }
+    else if (piece) {
+      if (last_clicked_square_div) {
+        last_clicked_square_div.classList.remove("highlight");
       }
+      last_clicked_piece = piece;
+      last_clicked_square = square;
+      last_clicked_square_div = document.querySelector(`div[data-square="${square}"]`);
+      last_clicked_square_div.classList.add('highlight');
+    }
+  }
 
-      async function run() {
-        await init();
-        const today = new Date().toISOString().split('T')[0];
-        const response = await fetch(`./puzzles/${today}.json`);
-        if (!response.ok){
-          document.getElementById("textBox").innerHTML =  "<p>No puzzle available for today! Come back tomorrow.</p>";
-          return;
-        }
-        const json = await response.text();
-        puzzle = Puzzle.from_json(json);
-        var config = {
-            draggable: false,
-            pieceTheme: 'img/chesspieces/{piece}.svg',
-            dropOffBoard: 'snapback',
-            position: puzzle.get_initial_fen(),
-            orientation : puzzle.current_side(),
-        }
-        board = Chessboard('myBoard', config);
-        board.position(puzzle.get_fen());
-        const container = document.getElementById("myBoard");
-        container.addEventListener("pointerdown", (e) => {
-          const child = e.target.closest(".row-5277c > *");
-          if (child) {
-            console.log("Child activated:", child);
-            const square = child.dataset.square;
-            console.log(square);
-            const img = child.querySelector(':scope > img');
-            if (img) {
-              const piece = img.dataset.piece;
-              onSquareClicked(piece, square);
-            }
-            else {
-              onSquareClicked(null, square);
-            }
-          }
-        });
+  async function run() {
+    await init();
+    const today = new Date().toISOString().split('T')[0];
+    let response = await fetch(`./puzzles/${today}.json`);
+    if (!response.ok) {
+      // Today's puzzle may not have been generated yet; fall back to the
+      // most recent bundled puzzle so the board is still shown.
+      response = await fetch("./puzzles/2025-11-23.json");
+    }
+    if (!response.ok) {
+      document.getElementById("textBox").innerHTML = "<p>No puzzle available for today! Come back tomorrow.</p>";
+      return;
+    }
+    const json = await response.text();
+    puzzle = Puzzle.from_json(json);
+
+    const config = {
+      draggable: false,
+      pieceTheme: 'img/chesspieces/{piece}.svg',
+      dropOffBoard: 'snapback',
+      position: puzzle.get_initial_fen(),
+      orientation: puzzle.current_side(),
+      showNotation: false,
+    };
+    board = Chessboard('myBoard', config);
+    board.position(puzzle.get_fen());
+
+    // chessboard.js rounds the board width down to a multiple of 8, which
+    // leaves a few extra pixels inside the holder. Shrink the holder to the
+    // real board width so the frame border is even on both sides.
+    function fitBoardWidth() {
+      const holder = document.getElementById("myBoard");
+      holder.style.width = "";
+      board.resize();
+      const boardEl = holder.querySelector(".board-b72b1");
+      if (boardEl) {
+        holder.style.width = Math.round(boardEl.getBoundingClientRect().width) + "px";
       }
+    }
 
-      run();
+    fitBoardWidth();
+
+    const container = document.getElementById("myBoard");
+    container.addEventListener("pointerdown", (e) => {
+      const child = e.target.closest(".square-55d63");
+      if (!child) {
+        return;
+      }
+      const square = child.dataset.square;
+      const img = child.querySelector(':scope > img');
+      onSquareClicked(img ? img.dataset.piece : null, square);
+    });
+
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(fitBoardWidth, 120);
+    });
+  }
+
+  run();
 </script>
 </body>
 </html>
