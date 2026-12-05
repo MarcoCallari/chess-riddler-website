@@ -167,8 +167,27 @@
       outline-offset: 3px;
     }
 
+    @media (max-width: 640px) {
+      :root {
+        --board-size: min(84vw, 500px, max(46vh, 252px));
+      }
+
+      body {
+        align-items: stretch;
+        padding: calc(clamp(32px, 7vh, 64px) + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));
+      }
+
+      .page {
+        width: 100%;
+      }
+
+      .actions {
+        margin-top: auto;
+        padding-top: 32px;
+      }
+    }
+
     @media (max-width: 420px) {
-      body { padding-top: 32px; }
       .status { margin: 16px 0 18px; }
     }
 
@@ -211,6 +230,7 @@
   let last_clicked_piece = null;
   let last_clicked_square = null;
   let last_clicked_square_div = null;
+  let total_moves = 1;
 
   function isOwnPiece(piece) {
     const currentSide = puzzle.current_side();
@@ -234,14 +254,20 @@
       if (next_move) {
         if (next_move == "Solved") {
           board.move(last_clicked_square + "-" + square);
-          showStatus("You solved the puzzle, that was it!");
+          showStatus("That was it, you solved it!");
           solved = true;
         } else if (next_move != "Illegal") {
           board.move(last_clicked_square + "-" + square);
+          total_moves += 1;
           setTimeout(() => {
             board.position(next_move);
+            total_moves += 1;
           }, 250);
-          showStatus("Good! Keep going!");
+          if (total_moves === puzzle.get_total_moves_num()) {
+            showStatus("That was it, you solved it!");
+          } else {
+            showStatus("Good! Keep going!");
+          }
         }
       } else {
         showStatus("Not quite the best move. Try again.");
@@ -268,7 +294,7 @@
     if (!response.ok) {
       // Today's puzzle may not have been generated yet; fall back to the
       // most recent bundled puzzle so the board is still shown.
-      response = await fetch("./puzzles/2025-11-23.json");
+      response = await fetch("./puzzles/2026-12-03.json");
     }
     if (!response.ok) {
       document.getElementById("textBox").innerHTML = "<p>No puzzle available for today! Come back tomorrow.</p>";
