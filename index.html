@@ -122,7 +122,7 @@
     #myBoard .square-55d63 { position: relative; }
 
     #myBoard .square-55d63.highlight {
-      box-shadow: inset 0 0 0 0.32em rgba(84, 63, 43, 0.55);
+      box-shadow: inset 0 0 0 0.32em #C5A059;
     }
 
     #myBoard img {
@@ -313,6 +313,8 @@
     };
     board = Chessboard('myBoard', config);
     board.position(puzzle.get_fen());
+
+    showStatus(`Welcome! You're playing as ${puzzle.current_side()}. It's your turn!`);
 
     // chessboard.js rounds the board width down to a multiple of 8, which
     // leaves a few extra pixels inside the holder. Shrink the holder to the
