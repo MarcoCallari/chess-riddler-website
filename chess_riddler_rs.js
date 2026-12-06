@@ -83,6 +83,16 @@ function passStringToWasm0(arg, malloc, realloc) {
     WASM_VECTOR_LEN = offset;
     return ptr;
 }
+/**
+ * @param {string} uci
+ * @returns {boolean}
+ */
+export function attempt_move(uci) {
+    const ptr0 = passStringToWasm0(uci, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.attempt_move(ptr0, len0);
+    return ret !== 0;
+}
 
 let cachedDataViewMemory0 = null;
 
@@ -102,16 +112,6 @@ function getArrayJsValueFromWasm0(ptr, len) {
     }
     wasm.__externref_drop_slice(ptr, len);
     return result;
-}
-/**
- * @param {string} uci
- * @returns {boolean}
- */
-export function attempt_move(uci) {
-    const ptr0 = passStringToWasm0(uci, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-    const len0 = WASM_VECTOR_LEN;
-    const ret = wasm.attempt_move(ptr0, len0);
-    return ret !== 0;
 }
 
 const PuzzleFinalization = (typeof FinalizationRegistry === 'undefined')
